@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Library Management System</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f6f2;--surface:#fff;--text:#1a1a18;--muted:#6b6b68;
+  --border:rgba(0,0,0,0.1);--accent:#185FA5;--accent-bg:#E6F1FB;--accent-text:#0C447C;
+  --success:#3B6D11;--success-bg:#EAF3DE;--warn:#854F0B;--warn-bg:#FAEEDA;
+  --danger:#A32D2D;--danger-bg:#FCEBEB;--radius:10px;--sidebar:230px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── AUTH PAGES ── */
+.auth-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1rem}
+.auth-card{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;padding:2.5rem;width:400px;max-width:100%;box-shadow:0 4px 24px rgba(0,0,0,0.07)}
+.auth-logo{display:flex;align-items:center;gap:10px;margin-bottom:2rem}
+.auth-logo .icon{width:38px;height:38px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.auth-logo .icon svg{width:20px;height:20px;fill:white}
+.auth-logo span{font-size:20px;font-weight:600}
+.auth-card h2{font-size:15px;font-weight:400;margin-bottom:1.5rem;color:var(--muted)}
+.auth-switch{font-size:13px;color:var(--muted);margin-top:1.25rem;text-align:center}
+.auth-switch a{color:var(--accent);cursor:pointer;text-decoration:none;font-weight:500}
+.auth-switch a:hover{text-decoration:underline}
+.login-hint{font-size:12px;color:var(--muted);margin-top:1rem;text-align:center;line-height:1.9;background:var(--bg);border-radius:8px;padding:10px}
+
+/* ── FORM ── */
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500}
+input,select,textarea{border:0.5px solid var(--border);border-radius:8px;padding:10px 12px;font-size:14px;background:var(--surface);color:var(--text);outline:none;transition:border 0.15s;font-family:inherit;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(24,95,165,0.1)}
+textarea{height:80px;resize:vertical}
+button{border:0.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:9px 16px;font-size:13px;cursor:pointer;transition:all 0.15s;font-family:inherit}
+button:hover{background:var(--bg)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary:hover{background:var(--accent-text)}
+button.block{width:100%;padding:11px;font-size:14px;margin-top:4px}
+button.sm{padding:5px 12px;font-size:12px}
+.err-box{background:var(--danger-bg);color:var(--danger);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:1rem;display:none}
+.suc-box{background:var(--success-bg);color:var(--success);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:1rem;display:none}
+
+/* ── APP ── */
+#app{display:none;min-height:100vh}
+#app.show{display:flex}
+.sidebar{width:var(--sidebar);background:var(--surface);border-right:0.5px solid var(--border);display:flex;flex-direction:column;padding:1.5rem 0;flex-shrink:0;height:100vh;position:sticky;top:0;overflow-y:auto}
+.sidebar-logo{padding:0 1.25rem 1.5rem;font-size:17px;font-weight:600;display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:18px;height:18px;fill:white}
+nav{flex:1}
+nav a{display:flex;align-items:center;gap:10px;padding:10px 1.25rem;font-size:14px;color:var(--muted);cursor:pointer;transition:background .15s,color .15s;user-select:none}
+nav a:hover{background:var(--bg);color:var(--text)}
+nav a.active{background:var(--accent-bg);color:var(--accent-text);font-weight:500}
+nav a svg{width:16px;height:16px;flex-shrink:0}
+.nav-sec{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:1rem 1.25rem .4rem;opacity:.6}
+.sb-user{padding:1rem 1.25rem;border-top:0.5px solid var(--border)}
+.sb-name{font-size:13px;font-weight:500;margin-bottom:2px}
+.sb-role{font-size:11px;color:var(--muted);text-transform:capitalize;margin-bottom:10px}
+.logout-btn{width:100%;text-align:left;font-size:13px;color:var(--danger);background:var(--danger-bg);border-color:transparent;display:flex;align-items:center;gap:8px;padding:8px 12px}
+.logout-btn:hover{background:#f0c8c8}
+.main{flex:1;overflow:auto;min-width:0}
+.topbar{background:var(--surface);border-bottom:0.5px solid var(--border);padding:1rem 1.75rem;position:sticky;top:0;z-index:10}
+.topbar h1{font-size:17px;font-weight:500}
+.content{padding:1.75rem}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:1.75rem}
+.stat-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem}
+.stat-lbl{font-size:12px;color:var(--muted);margin-bottom:6px}
+.stat-val{font-size:26px;font-weight:500}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.c-green .stat-val{color:var(--success)}.c-warn .stat-val{color:var(--warn)}.c-red .stat-val{color:var(--danger)}
+
+/* ── CARD / TABLE ── */
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);margin-bottom:1.5rem;overflow:hidden}
+.card-hd{padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;border-bottom:0.5px solid var(--border);gap:10px;flex-wrap:wrap}
+.card-title{font-size:14px;font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 1.25rem;text-align:left;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:0.5px solid var(--border)}
+td{padding:11px 1.25rem;border-bottom:0.5px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg)}
+.empty-r td{text-align:center;color:var(--muted);padding:2.5rem!important}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.bg{background:var(--success-bg);color:var(--success)}
+.bb{background:var(--accent-bg);color:var(--accent-text)}
+.br{background:var(--danger-bg);color:var(--danger)}
+.bo{background:var(--warn-bg);color:var(--warn)}
+.bx{background:var(--bg);color:var(--muted);border:0.5px solid var(--border)}
+
+/* ── SEARCH ── */
+.sbar{display:flex;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap}
+.sbar input,.sbar select{border:0.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;background:var(--surface);color:var(--text);outline:none;width:auto}
+.sbar input{flex:1;min-width:160px}
+.sbar input:focus,.sbar select:focus{border-color:var(--accent)}
+
+/* ── MODAL ── */
+.modal-bd{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-bd.open{display:flex}
+.modal{background:var(--surface);border-radius:14px;padding:1.75rem;width:440px;max-width:94vw;max-height:90vh;overflow-y:auto}
+.modal h2{font-size:16px;font-weight:500;margin-bottom:1.25rem}
+.modal-act{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem}
+.modal-act button{width:auto;padding:9px 20px}
+
+/* ── ALERT ── */
+.alert{padding:11px 16px;border-radius:8px;font-size:13px;margin-bottom:1rem}
+.al-s{background:var(--success-bg);color:var(--success)}
+.al-d{background:var(--danger-bg);color:var(--danger)}
+
+.page{display:none}.page.active{display:block}
+.issue-grid{display:grid;grid-template-columns:1fr 1fr 160px auto;gap:10px;align-items:flex-end;padding:1.25rem}
+@media(max-width:900px){.issue-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.issue-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ════ LOGIN PAGE ════ -->
+<div id="pg-login" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 4h16v2H4zm0 4h10v2H4zm0 4h10v2H4z"/></svg></div>
+      <span>LibraMS</span>
+    </div>
+    <h2>Sign in to your account</h2>
+    <div class="err-box" id="l-err"></div>
+    <div class="form-row"><label>Email</label><input type="email" id="l-email" placeholder="example@gmail.com" autocomplete="off"/></div>
+    <div class="form-row"><label>Password</label><input type="password" id="l-pass" placeholder="••••••" autocomplete="new-password"/></div>
+    <button class="primary block" onclick="doLogin()">Sign In</button>
+    <div class="auth-switch">Don't have an account? <a onclick="showAuth('register')">Register here</a></div>
+  </div>
+</div>
+
+<!-- ════ REGISTER PAGE ════ -->
+<div id="pg-register" class="auth-wrap" style="display:none">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 4h16v2H4zm0 4h10v2H4zm0 4h10v2H4z"/></svg></div>
+      <span>LibraMS</span>
+    </div>
+    <h2>Create a new account</h2>
+    <div class="err-box" id="r-err"></div>
+    <div class="suc-box" id="r-suc"></div>
+    <div class="form-row"><label>Full Name *</label><input type="text" id="r-name" placeholder="Your full name"/></div>
+    <div class="form-row"><label>Email *</label><input type="email" id="r-email" placeholder="you@example.com"/></div>
+    <div class="form-row"><label>Password *</label><input type="password" id="r-pass" placeholder="Min 6 characters"/></div>
+    <div class="form-row"><label>Confirm Password *</label><input type="password" id="r-pass2" placeholder="Repeat password"/></div>
+    <div class="form-row"><label>Phone (optional)</label><input type="text" id="r-phone" placeholder="+880..."/></div>
+    <button class="primary block" onclick="doRegister()">Create Account</button>
+    <div class="auth-switch">Already have an account? <a onclick="showAuth('login')">Sign in</a></div>
+  </div>
+</div>
+
+<!-- ════ APP ════ -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 4h16v2H4zm0 4h10v2H4zm0 4h10v2H4z"/></svg></div>
+      LibraMS
+    </div>
+    <nav>
+      <a id="nav-dashboard" onclick="showPage('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard
+      </a>
+      <a id="nav-books" onclick="showPage('books')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Books
+      </a>
+      <a id="nav-members" onclick="showPage('members')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Members
+      </a>
+      <span class="nav-sec">Circulation</span>
+      <a id="nav-borrow" onclick="showPage('borrow')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>Borrow / Return
+      </a>
+      <a id="nav-myborrow" onclick="showPage('myborrow')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>My Borrows
+      </a>
+      <a id="nav-overdue" onclick="showPage('overdue')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Overdue
+      </a>
+    </nav>
+    <div class="sb-user">
+      <div class="sb-name" id="sb-name">—</div>
+      <div class="sb-role" id="sb-role">—</div>
+      <button class="logout-btn" onclick="doLogout()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Log Out
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar"><h1 id="page-title">Dashboard</h1></div>
+    <div class="content">
+      <div id="alert-box"></div>
+
+      <!-- DASHBOARD -->
+      <div class="page" id="page-dashboard">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card"><div class="stat-lbl">Total Books</div><div class="stat-val" id="s-total">—</div><div class="stat-sub">In catalog</div></div>
+          <div class="stat-card c-green"><div class="stat-lbl">Available</div><div class="stat-val" id="s-avail">—</div><div class="stat-sub">Ready to borrow</div></div>
+          <div class="stat-card"><div class="stat-lbl">Members</div><div class="stat-val" id="s-members">—</div><div class="stat-sub">Registered</div></div>
+          <div class="stat-card c-warn"><div class="stat-lbl">Borrowed</div><div class="stat-val" id="s-borrowed">—</div><div class="stat-sub">Currently out</div></div>
+          <div class="stat-card c-red"><div class="stat-lbl">Overdue</div><div class="stat-val" id="s-overdue">—</div><div class="stat-sub">Need follow-up</div></div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><span class="card-title" id="dash-card-title">Recent Borrow Records</span></div>
+          <table><thead><tr><th id="dash-col1">Member</th><th>Book</th><th>Due Date</th><th>Status</th></tr></thead>
+          <tbody id="dash-tbody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- BOOKS -->
+      <div class="page" id="page-books">
+        <div class="sbar">
+          <input type="text" id="bk-q" placeholder="Search title, author, ISBN..."/>
+          <select id="bk-genre">
+            <option value="">All Genres</option><option>Fiction</option><option>Non-Fiction</option>
+            <option>Science</option><option>History</option><option>Biography</option>
+            <option>Technology</option><option>Literature</option><option>Children</option><option>Other</option>
+          </select>
+          <button onclick="loadBooks()">Search</button>
+          <button class="primary" id="btn-add-book" onclick="openBookModal()">+ Add Book</button>
+        </div>
+        <div class="card">
+          <table><thead><tr><th>Title</th><th>Author</th><th>ISBN</th><th>Genre</th><th>Copies</th><th>Status</th><th></th></tr></thead>
+          <tbody id="books-tbody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- MEMBERS -->
+      <div class="page" id="page-members">
+        <div class="sbar">
+          <input type="text" id="mb-q" placeholder="Search name, email, ID..."/>
+          <select id="mb-rf"><option value="">All Roles</option><option value="member">Member</option><option value="librarian">Librarian</option><option value="admin">Admin</option></select>
+          <button onclick="loadMembers()">Search</button>
+          <button class="primary" onclick="openModal('member')">+ Add Member</button>
+        </div>
+        <div class="card">
+          <table><thead><tr><th>Name</th><th>Email</th><th>Membership ID</th><th>Role</th><th>Status</th><th></th></tr></thead>
+          <tbody id="members-tbody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- BORROW / RETURN -->
+      <div class="page" id="page-borrow">
+        <div class="card" id="issue-card">
+          <div class="card-hd"><span class="card-title">Issue a Book</span></div>
+          <div class="issue-grid">
+            <div class="form-row" style="margin:0"><label>Member (name / email / ID)</label><input type="text" id="br-member" placeholder="rahim@example.com"/></div>
+            <div class="form-row" style="margin:0"><label>Book (title / ISBN)</label><input type="text" id="br-book" placeholder="Clean Code"/></div>
+            <div class="form-row" style="margin:0"><label>Due Date</label><input type="text" id="br-due"/></div>
+            <button class="primary" style="height:38px" onclick="doBorrow()">Issue</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd">
+            <span class="card-title">Borrow Records</span>
+            <select id="br-filter" onchange="loadBorrows()"><option value="">All</option><option value="borrowed">Borrowed</option><option value="overdue">Overdue</option><option value="returned">Returned</option></select>
+          </div>
+          <table><thead><tr><th>Member</th><th>Book</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Fine</th><th></th></tr></thead>
+          <tbody id="borrow-tbody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- MY BORROWS -->
+      <div class="page" id="page-myborrow">
+        <div class="card">
+          <div class="card-hd"><span class="card-title">My Borrowed Books</span></div>
+          <table><thead><tr><th>Book</th><th>Author</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Fine</th></tr></thead>
+          <tbody id="myborrow-tbody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- OVERDUE -->
+      <div class="page" id="page-overdue">
+        <div class="card">
+          <div class="card-hd"><span class="card-title">Overdue Books Report</span></div>
+          <table><thead><tr><th>Member</th><th>Email</th><th>Book</th><th>Due Date</th><th>Days Late</th><th>Fine (BDT)</th></tr></thead>
+          <tbody id="overdue-tbody"></tbody></table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: BOOK -->
+<div class="modal-bd" id="modal-book">
+  <div class="modal">
+    <h2 id="book-modal-h">Add New Book</h2>
+    <input type="hidden" id="book-id"/>
+    <div class="form-row"><label>Title *</label><input type="text" id="bm-title"/></div>
+    <div class="form-row"><label>Author *</label><input type="text" id="bm-author"/></div>
+    <div class="form-row"><label>ISBN *</label><input type="text" id="bm-isbn"/></div>
+    <div class="form-row"><label>Genre *</label>
+      <select id="bm-genre"><option>Fiction</option><option>Non-Fiction</option><option>Science</option><option>History</option><option>Biography</option><option>Technology</option><option>Literature</option><option>Children</option><option>Other</option></select>
+    </div>
+    <div class="form-row"><label>Total Copies</label><input type="number" id="bm-copies" value="1" min="1"/></div>
+    <div class="form-row"><label>Published Year</label><input type="number" id="bm-year" placeholder="2024"/></div>
+    <div class="form-row"><label>Publisher</label><input type="text" id="bm-pub"/></div>
+    <div class="form-row"><label>Description</label><textarea id="bm-desc"></textarea></div>
+    <div class="modal-act">
+      <button onclick="closeModal('book')">Cancel</button>
+      <button class="primary" onclick="saveBook()">Save Book</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: MEMBER -->
+<div class="modal-bd" id="modal-member">
+  <div class="modal">
+    <h2>Add New Member</h2>
+    <div class="form-row"><label>Full Name *</label><input type="text" id="mm-name"/></div>
+    <div class="form-row"><label>Email *</label><input type="email" id="mm-email"/></div>
+    <div class="form-row"><label>Password *</label><input type="password" id="mm-pass" placeholder="Min 6 characters"/></div>
+    <div class="form-row"><label>Role</label>
+      <select id="mm-role"><option value="member">Member</option><option value="librarian">Librarian</option><option value="admin">Admin</option></select>
+    </div>
+    <div class="form-row"><label>Phone</label><input type="text" id="mm-phone"/></div>
+    <div class="form-row"><label>Address</label><input type="text" id="mm-addr"/></div>
+    <div class="modal-act">
+      <button onclick="closeModal('member')">Cancel</button>
+      <button class="primary" onclick="saveMember()">Create Member</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let token = localStorage.getItem('lms_token') || '';
+let me = JSON.parse(localStorage.getItem('lms_user') || 'null');
+
+// ── API ──
+async function api(path, method='GET', body=null, noAuth=false) {
+  const h = {'Content-Type':'application/json'};
+  if (!noAuth && token) h['Authorization'] = 'Bearer ' + token;
+  try {
+    const r = await fetch(API+path, {method, headers:h, body:body?JSON.stringify(body):null});
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+// ── AUTH PAGES ──
+function showAuth(page) {
+  document.getElementById('pg-login').style.display    = page==='login'    ? 'flex' : 'none';
+  document.getElementById('pg-register').style.display = page==='register' ? 'flex' : 'none';
+  document.getElementById('app').classList.remove('show');
+  // clear errors
+  ['l-err','r-err','r-suc'].forEach(id => { const e=document.getElementById(id); e.style.display='none'; e.textContent=''; });
+}
+
+// ── LOGIN ──
+async function doLogin() {
+  const email    = document.getElementById('l-email').value.trim();
+  const password = document.getElementById('l-pass').value;
+  const errEl    = document.getElementById('l-err');
+  errEl.style.display = 'none';
+  if (!email || !password) { showErr('l-err','Please enter your email and password'); return; }
+  const res = await api('/auth/login','POST',{email,password},true);
+  if (res?.success) {
+    token = res.token; me = res.user;
+    localStorage.setItem('lms_token', token);
+    localStorage.setItem('lms_user', JSON.stringify(me));
+    bootApp();
+  } else {
+    showErr('l-err', res?.message || 'Login failed. Please check your credentials and make sure you ran: npm run seed');
+  }
+}
+
+// ── REGISTER ──
+async function doRegister() {
+  const name  = document.getElementById('r-name').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  const pass  = document.getElementById('r-pass').value;
+  const pass2 = document.getElementById('r-pass2').value;
+  const phone = document.getElementById('r-phone').value.trim();
+  document.getElementById('r-err').style.display='none';
+  document.getElementById('r-suc').style.display='none';
+  if (!name||!email||!pass) { showErr('r-err','Name, email and password are required'); return; }
+  if (pass !== pass2) { showErr('r-err','Passwords do not match'); return; }
+  if (pass.length < 6) { showErr('r-err','Password must be at least 6 characters'); return; }
+  const res = await api('/auth/register','POST',{name,email,password:pass,role:'member',phone:phone||undefined},true);
+  if (res?.success) {
+    const suc = document.getElementById('r-suc');
+    suc.textContent = `Account created! Your Membership ID: ${res.user.membershipId}. Redirecting to login...`;
+    suc.style.display = 'block';
+    ['r-name','r-email','r-pass','r-pass2','r-phone'].forEach(f=>document.getElementById(f).value='');
+    setTimeout(()=>showAuth('login'), 2500);
+  } else {
+    showErr('r-err', res?.message || 'Registration failed. Try a different email.');
+  }
+}
+
+function showErr(id, msg) {
+  const e = document.getElementById(id);
+  e.textContent = msg; e.style.display = 'block';
+}
+
+// ── LOGOUT ──
+function doLogout() {
+  token=''; me=null;
+  localStorage.removeItem('lms_token');
+  localStorage.removeItem('lms_user');
+  document.getElementById('app').classList.remove('show');
+  showAuth('login');
+  document.getElementById('l-pass').value='';
+}
+
+// ── BOOT APP ──
+function bootApp() {
+  document.getElementById('pg-login').style.display='none';
+  document.getElementById('pg-register').style.display='none';
+  document.getElementById('app').classList.add('show');
+  document.getElementById('sb-name').textContent = me.name;
+  document.getElementById('sb-role').textContent = me.role;
+
+  const isStaff  = me.role==='admin'||me.role==='librarian';
+  const isMember = me.role==='member';
+
+  vis('nav-members',  isStaff);
+  vis('nav-borrow',   isStaff);
+  vis('nav-overdue',  isStaff);
+  vis('nav-myborrow', isMember);
+  vis('btn-add-book', isStaff);
+  vis('issue-card',   isStaff);
+  vis('stats-grid',   isStaff);
+
+  showPage('dashboard');
+}
+
+function vis(id, show) { const e=document.getElementById(id); if(e) e.style.display=show?'':'none'; }
+
+// ── PAGES ──
+const titles={dashboard:'Dashboard',books:'Books',members:'Members',borrow:'Borrow / Return',myborrow:'My Borrows',overdue:'Overdue Report'};
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const n=document.getElementById('nav-'+name); if(n) n.classList.add('active');
+  document.getElementById('page-title').textContent=titles[name]||name;
+  ({dashboard:loadDashboard,books:loadBooks,members:loadMembers,borrow:loadBorrows,myborrow:loadMyBorrows,overdue:loadOverdue})[name]?.();
+}
+
+// ── TOAST ──
+function toast(msg,type='success') {
+  const b=document.getElementById('alert-box');
+  b.innerHTML=`<div class="alert al-${type==='success'?'s':'d'}">${msg}</div>`;
+  setTimeout(()=>b.innerHTML='',4500);
+}
+
+// ── HELPERS ──
+const fmtDate=d=>d?new Date(d).toLocaleDateString('en-GB'):'—';
+function bdg(s){const m={available:'bg',borrowed:'bb',overdue:'br',returned:'bx','Low Stock':'bo',Unavailable:'br',Active:'bg',Inactive:'br'};return`<span class="badge ${m[s]||'bx'}">${s}</span>`;}
+const erow=(c,m)=>`<tr class="empty-r"><td colspan="${c}">${m}</td></tr>`;
+
+// ── MODAL ──
+function openModal(id){document.getElementById('modal-'+id).classList.add('open')}
+function closeModal(id){document.getElementById('modal-'+id).classList.remove('open')}
+document.querySelectorAll('.modal-bd').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+document.getElementById('l-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+document.getElementById('r-pass2').addEventListener('keydown',e=>{if(e.key==='Enter')doRegister()});
+
+// ── DASHBOARD ──
+async function loadDashboard() {
+  const isStaff=me.role==='admin'||me.role==='librarian';
+  if (!isStaff) {
+    document.getElementById('dash-card-title').textContent='My Recent Borrows';
+    document.getElementById('dash-col1').textContent='Book';
+    loadMyBorrowsDash(); return;
+  }
+  document.getElementById('dash-card-title').textContent='Recent Borrow Records';
+  document.getElementById('dash-col1').textContent='Member';
+  const d=await api('/borrow/stats');
+  if(d?.success){
+    const s=d.stats;
+    document.getElementById('s-total').textContent=s.totalBooks;
+    document.getElementById('s-avail').textContent=s.availableBooks;
+    document.getElementById('s-members').textContent=s.totalUsers;
+    document.getElementById('s-borrowed').textContent=s.borrowedNow;
+    document.getElementById('s-overdue').textContent=s.overdueNow;
+  }
+  const rec=await api('/borrow?limit=8');
+  const tb=document.getElementById('dash-tbody');
+  tb.innerHTML=rec?.success&&rec.records.length
+    ?rec.records.map(r=>`<tr><td>${r.user?.name||'—'}</td><td>${r.book?.title||'—'}</td><td>${fmtDate(r.dueDate)}</td><td>${bdg(r.status)}</td></tr>`).join('')
+    :erow(4,'No records yet');
+}
+
+async function loadMyBorrowsDash(){
+  const rec=await api('/borrow?limit=5');
+  const tb=document.getElementById('dash-tbody');
+  tb.innerHTML=rec?.success&&rec.records.length
+    ?rec.records.map(r=>`<tr><td colspan="2">${r.book?.title||'—'}</td><td>${fmtDate(r.dueDate)}</td><td>${bdg(r.status)}</td></tr>`).join('')
+    :erow(4,'You have no borrowed books');
+}
+
+// ── BOOKS ──
+async function loadBooks(){
+  const q=document.getElementById('bk-q').value,g=document.getElementById('bk-genre').value;
+  let url='/books?limit=50';
+  if(q)url+='&search='+encodeURIComponent(q);
+  if(g)url+='&genre='+encodeURIComponent(g);
+  const d=await api(url);
+  const tb=document.getElementById('books-tbody');
+  const staff=me.role==='admin'||me.role==='librarian';
+  tb.innerHTML=d?.success&&d.books.length
+    ?d.books.map(b=>`<tr>
+        <td><strong style="font-weight:500">${b.title}</strong></td>
+        <td>${b.author}</td><td style="font-size:12px;color:var(--muted)">${b.isbn}</td>
+        <td>${b.genre}</td><td>${b.availableCopies}/${b.totalCopies}</td>
+        <td>${bdg(b.status)}</td>
+        <td>${staff?`<button class="sm" onclick='fillBookModal(${JSON.stringify(b)})'>Edit</button>`:''}</td>
+      </tr>`).join('')
+    :erow(7,'No books found');
+}
+
+function openBookModal(){
+  document.getElementById('book-modal-h').textContent='Add New Book';
+  document.getElementById('book-id').value='';
+  ['bm-title','bm-author','bm-isbn','bm-year','bm-pub','bm-desc'].forEach(f=>document.getElementById(f).value='');
+  document.getElementById('bm-copies').value=1;
+  openModal('book');
+}
+
+function fillBookModal(b){
+  document.getElementById('book-modal-h').textContent='Edit Book';
+  document.getElementById('book-id').value=b._id;
+  document.getElementById('bm-title').value=b.title;
+  document.getElementById('bm-author').value=b.author;
+  document.getElementById('bm-isbn').value=b.isbn;
+  document.getElementById('bm-genre').value=b.genre;
+  document.getElementById('bm-copies').value=b.totalCopies;
+  document.getElementById('bm-year').value=b.publishedYear||'';
+  document.getElementById('bm-pub').value=b.publisher||'';
+  document.getElementById('bm-desc').value=b.description||'';
+  openModal('book');
+}
+
+async function saveBook(){
+  const id=document.getElementById('book-id').value;
+  const body={
+    title:document.getElementById('bm-title').value.trim(),
+    author:document.getElementById('bm-author').value.trim(),
+    isbn:document.getElementById('bm-isbn').value.trim(),
+    genre:document.getElementById('bm-genre').value,
+    totalCopies:Number(document.getElementById('bm-copies').value),
+    publishedYear:Number(document.getElementById('bm-year').value)||undefined,
+    publisher:document.getElementById('bm-pub').value.trim()||undefined,
+    description:document.getElementById('bm-desc').value.trim()||undefined,
+  };
+  if(!body.title||!body.author||!body.isbn){toast('Title, Author and ISBN are required','danger');return;}
+  const res=id?await api('/books/'+id,'PUT',body):await api('/books','POST',body);
+  if(res?.success){toast(id?'Book updated!':'Book added!');closeModal('book');loadBooks();}
+  else toast(res?.message||'Failed to save book','danger');
+}
+
+// ── MEMBERS ──
+async function loadMembers(){
+  const q=document.getElementById('mb-q').value,r=document.getElementById('mb-rf').value;
+  let url='/users?limit=50';
+  if(q)url+='&search='+encodeURIComponent(q);
+  if(r)url+='&role='+encodeURIComponent(r);
+  const d=await api(url);
+  const tb=document.getElementById('members-tbody');
+  tb.innerHTML=d?.success&&d.users.length
+    ?d.users.map(u=>`<tr>
+        <td><strong style="font-weight:500">${u.name}</strong></td>
+        <td style="color:var(--muted)">${u.email}</td>
+        <td style="font-size:12px;color:var(--muted)">${u.membershipId}</td>
+        <td><span class="badge bb">${u.role}</span></td>
+        <td>${bdg(u.isActive?'Active':'Inactive')}</td>
+        <td><button class="sm" onclick="toggleMember('${u._id}')">${u.isActive?'Deactivate':'Activate'}</button></td>
+      </tr>`).join('')
+    :erow(6,'No members found');
+}
+
+async function saveMember(){
+  const body={
+    name:document.getElementById('mm-name').value.trim(),
+    email:document.getElementById('mm-email').value.trim(),
+    password:document.getElementById('mm-pass').value,
+    role:document.getElementById('mm-role').value,
+    phone:document.getElementById('mm-phone').value.trim()||undefined,
+    address:document.getElementById('mm-addr').value.trim()||undefined,
+  };
+  if(!body.name||!body.email||!body.password){toast('Name, email and password are required','danger');return;}
+  const res=await api('/auth/register','POST',body);
+  if(res?.success){
+    toast(`Member created! ID: ${res.user.membershipId}`);
+    closeModal('member');
+    ['mm-name','mm-email','mm-pass','mm-phone','mm-addr'].forEach(f=>document.getElementById(f).value='');
+    loadMembers();
+  } else toast(res?.message||'Failed','danger');
+}
+
+async function toggleMember(id){
+  const res=await api('/users/'+id+'/toggle','PATCH');
+  if(res?.success){toast(res.message);loadMembers();}
+  else toast(res?.message||'Action failed','danger');
+}
+
+// ── BORROW ──
+async function loadBorrows(){
+  const status=document.getElementById('br-filter').value;
+  const d=await api('/borrow?limit=50'+(status?'&status='+status:''));
+  const tb=document.getElementById('borrow-tbody');
+  const staff=me.role==='admin'||me.role==='librarian';
+  tb.innerHTML=d?.success&&d.records.length
+    ?d.records.map(r=>`<tr>
+        <td>${r.user?.name||'—'}</td><td>${r.book?.title||'—'}</td>
+        <td>${fmtDate(r.borrowDate)}</td><td>${fmtDate(r.dueDate)}</td>
+        <td>${bdg(r.status)}</td>
+        <td>${r.fine?.amount?r.fine.amount+' ৳':'—'}</td>
+        <td>${staff&&r.status!=='returned'?`<button class="sm" onclick="doReturn('${r._id}')">Return</button>`:''}</td>
+      </tr>`).join('')
+    :erow(7,'No records found');
+}
+
+async function doBorrow(){
+  const mIn=document.getElementById('br-member').value.trim();
+  const bIn=document.getElementById('br-book').value.trim();
+  const due=document.getElementById('br-due').value.trim();
+  if(!mIn||!bIn){toast('Enter both member and book','danger');return;}
+  const mRes=await api('/users?search='+encodeURIComponent(mIn)+'&limit=1');
+  if(!mRes?.success||!mRes.users.length){toast('Member not found — try their full name or email','danger');return;}
+  const bRes=await api('/books?search='+encodeURIComponent(bIn)+'&limit=1');
+  if(!bRes?.success||!bRes.books.length){toast('Book not found — try full title or ISBN','danger');return;}
+  if(bRes.books[0].availableCopies===0){toast('No copies available for this book','danger');return;}
+  const res=await api('/borrow','POST',{bookId:bRes.books[0]._id,userId:mRes.users[0]._id,dueDate:due||undefined});
+  if(res?.success){
+    toast(`"${bRes.books[0].title}" issued to ${mRes.users[0].name}!`);
+    document.getElementById('br-member').value='';
+    document.getElementById('br-book').value='';
+    loadBorrows();
+  } else toast(res?.message||'Failed to issue book','danger');
+}
+
+async function doReturn(id){
+  if(!confirm('Mark this book as returned?'))return;
+  const res=await api('/borrow/'+id+'/return','PUT');
+  if(res?.success){toast('Returned!'+(res.fine?' Fine: '+res.fine+' ৳':''));loadBorrows();loadDashboard();}
+  else toast(res?.message||'Failed','danger');
+}
+
+// ── MY BORROWS ──
+async function loadMyBorrows(){
+  const d=await api('/borrow?limit=50');
+  const tb=document.getElementById('myborrow-tbody');
+  tb.innerHTML=d?.success&&d.records.length
+    ?d.records.map(r=>`<tr>
+        <td><strong style="font-weight:500">${r.book?.title||'—'}</strong></td>
+        <td>${r.book?.author||'—'}</td>
+        <td>${fmtDate(r.borrowDate)}</td><td>${fmtDate(r.dueDate)}</td>
+        <td>${bdg(r.status)}</td>
+        <td>${r.fine?.amount?r.fine.amount+' ৳':'—'}</td>
+      </tr>`).join('')
+    :erow(6,'You have no borrowed books');
+}
+
+// ── OVERDUE ──
+async function loadOverdue(){
+  const d=await api('/users/reports/overdue');
+  const tb=document.getElementById('overdue-tbody');
+  tb.innerHTML=d?.success&&d.report.length
+    ?d.report.map(r=>`<tr>
+        <td><strong style="font-weight:500">${r.member?.name||'—'}</strong><br><span style="font-size:11px;color:var(--muted)">${r.member?.membershipId||''}</span></td>
+        <td style="font-size:12px">${r.member?.email||'—'}</td>
+        <td>${r.book?.title||'—'}</td>
+        <td>${fmtDate(r.dueDate)}</td>
+        <td><span class="badge br">${r.daysOverdue} days</span></td>
+        <td style="font-weight:500;color:var(--warn)">${r.estimatedFine} ৳</td>
+      </tr>`).join('')
+    :erow(6,'No overdue books — great!');
+}
+
+// ── INIT ──
+const dd=new Date(); dd.setDate(dd.getDate()+14);
+document.getElementById('br-due').value=dd.toISOString().split('T')[0];
+
+if (token && me) {
+  bootApp();
+} else {
+  showAuth('login');
+}
+</script>
+</body>
+</html>
